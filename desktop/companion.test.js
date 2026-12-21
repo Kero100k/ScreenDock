@@ -84,6 +84,7 @@ test("allows only the supported Spotify playback actions", () => {
     "next",
     "previous",
     "shuffle",
+    "smart-shuffle",
     "repeat",
   ]) {
     assert.equal(isSpotifyAction(action), true);

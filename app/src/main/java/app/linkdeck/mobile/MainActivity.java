@@ -19,6 +19,7 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
+
 import org.json.JSONException;
 import org.json.JSONObject;
 
@@ -104,8 +105,8 @@ public final class MainActivity extends Activity {
         monitorExecutor.scheduleWithFixedDelay(
                 this::checkConnection,
                 0,
-                2,
-                TimeUnit.SECONDS
+                500,
+                TimeUnit.MILLISECONDS
         );
     }
 
@@ -156,7 +157,7 @@ public final class MainActivity extends Activity {
         }
 
         try {
-            JSONObject state = new JSONObject(getResponse("/api/status", 900, 1500));
+            JSONObject state = new JSONObject(getResponse("/api/status", 900, 5000));
             String encodedState = state.toString();
             if (!encodedState.equals(lastConnectionState)) {
                 lastConnectionState = encodedState;
@@ -328,7 +329,7 @@ public final class MainActivity extends Activity {
         }
 
         @JavascriptInterface
-        public void refreshSpotifyPlaylists(int offset) {
+        public void refreshSpotifyPlaylists(int offset, boolean forceRefresh) {
             if (destroyed) {
                 return;
             }
@@ -343,7 +344,12 @@ public final class MainActivity extends Activity {
             networkExecutor.execute(() -> {
                 String playlists;
                 try {
-                    playlists = getResponse("/api/spotify/playlists?offset=" + offset);
+                    playlists = getResponse(
+                            "/api/spotify/playlists?offset="
+                                    + offset
+                                    + "&refresh="
+                                    + (forceRefresh ? "true" : "false")
+                    );
                 } catch (IOException exception) {
                     Log.w(TAG, "Could not load Spotify playlists from the PC.", exception);
                     playlists =
@@ -517,6 +523,7 @@ public final class MainActivity extends Activity {
                     && !"next".equals(action)
                     && !"previous".equals(action)
                     && !"shuffle".equals(action)
+                    && !"smart-shuffle".equals(action)
                     && !"repeat".equals(action)) {
                 dispatchJavascript(
                         "window.linkDeckSpotifyActionResult",

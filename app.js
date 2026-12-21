@@ -89,7 +89,7 @@ function refreshProcesses() {
   if (window.LinkDeckNative && typeof window.LinkDeckNative.refreshProcesses === "function") {
     window.LinkDeckNative.refreshProcesses();
   } else if (processMessage) {
-    processMessage.textContent = "Install the LinkDeck desktop companion to see processes.";
+    processMessage.textContent = "Install the ScreenDock desktop companion to see processes.";
   }
 }
 
@@ -128,7 +128,7 @@ function refreshSpotifySession(showLoading = true) {
   } else {
     document.getElementById("spotify-track-title").textContent = "PC not connected";
     document.getElementById("spotify-track-artist").textContent =
-      "Connect your PC and start the LinkDeck companion.";
+      "Connect your PC and start the ScreenDock companion.";
     spotifyMessage.textContent = "Spotify controls are available over the USB connection.";
     setSpotifyControlsEnabled(false);
   }
@@ -149,7 +149,7 @@ function updateSpotifyPolling() {
   }
 }
 
-function refreshSpotifyPlaylists(offset = 0) {
+function refreshSpotifyPlaylists(offset = 0, forceRefresh = false) {
   if (
     spotifyPlaylistRequestPending ||
     !window.LinkDeckNative ||
@@ -166,7 +166,7 @@ function refreshSpotifyPlaylists(offset = 0) {
   if (offset === 0) {
     spotifyLibraryMessage.textContent = "Loading playlists…";
   }
-  window.LinkDeckNative.refreshSpotifyPlaylists(offset);
+  window.LinkDeckNative.refreshSpotifyPlaylists(offset, forceRefresh);
 }
 
 function createPlaylistIcon(pathData) {
@@ -214,6 +214,7 @@ function renderSpotifyPlaylist(playlist) {
   selectButton.append(art, copy, createPlaylistIcon("m9 18 6-6-6-6"));
   selectButton.addEventListener("click", () => {
     openSpotifyPlaylist(playlist);
+    startSpotifyPlaylist(playlist);
   });
 
   playButton.className = "spotify-playlist-play-button";
@@ -232,15 +233,26 @@ function renderSpotifyPlaylist(playlist) {
     ) {
       return;
     }
-    spotifyPlaylistActionPending = true;
-    spotifyPendingOpenDescription = `Starting ${playlist.name} on your PC…`;
-    spotifyLibraryMessage.textContent = spotifyPendingOpenDescription;
-    window.LinkDeckNative.openSpotifyUri(playlist.uri);
+    startSpotifyPlaylist(playlist);
   });
 
   row.append(selectButton, playButton);
   card.append(row);
   return card;
+}
+
+function startSpotifyPlaylist(playlist) {
+  if (
+    spotifyPlaylistActionPending ||
+    !window.LinkDeckNative ||
+    typeof window.LinkDeckNative.openSpotifyUri !== "function"
+  ) {
+    return;
+  }
+  spotifyPlaylistActionPending = true;
+  spotifyPendingOpenDescription = `Starting ${playlist.name} on your PC…`;
+  spotifyLibraryMessage.textContent = spotifyPendingOpenDescription;
+  window.LinkDeckNative.openSpotifyUri(playlist.uri);
 }
 
 function openSpotifyPlaylist(playlist) {
@@ -372,28 +384,49 @@ function updateRepeatControl(mode) {
   button.setAttribute("aria-pressed", String(isEnabled));
   Object.entries(icons).forEach(([iconMode, icon]) => {
     const hidden = iconMode !== repeatMode;
-    icon.hidden = hidden;
+    icon.toggleAttribute("hidden", hidden);
     icon.classList.toggle("icon-hidden", hidden);
   });
 }
 
-function updateShuffleControl(enabled) {
+function updateShuffleControl(mode) {
   const button = document.querySelector('[data-spotify-action="shuffle"]');
-  const isEnabled = enabled === true;
-  const state = String(isEnabled);
+  const normalizedMode =
+    typeof mode === "string"
+      ? mode.toLowerCase()
+      : mode === true
+        ? "shuffle"
+        : "none";
+  const state =
+    normalizedMode === "smart" || normalizedMode === "smart-shuffle"
+      ? "smart"
+      : normalizedMode === "shuffle" || normalizedMode === "on"
+        ? "shuffle"
+        : "none";
   const changed = button.dataset.state !== state;
   const offIcon = button.querySelector(".shuffle-off-icon");
   const onIcon = button.querySelector(".shuffle-on-icon");
+  const smartIcon = button.querySelector(".smart-shuffle-icon");
+  const isEnabled = state !== "none";
   spotifyCapabilities.shuffleEnabled = isEnabled;
-  offIcon.hidden = isEnabled;
+  spotifyCapabilities.shuffleMode = state;
+  offIcon.toggleAttribute("hidden", isEnabled);
   offIcon.classList.toggle("icon-hidden", isEnabled);
-  onIcon.hidden = !isEnabled;
-  onIcon.classList.toggle("icon-hidden", !isEnabled);
+  onIcon.toggleAttribute("hidden", state !== "shuffle");
+  onIcon.classList.toggle("icon-hidden", state !== "shuffle");
+  smartIcon.toggleAttribute("hidden", state !== "smart");
+  smartIcon.classList.toggle("icon-hidden", state !== "smart");
   button.dataset.state = state;
   button.classList.toggle("active", isEnabled);
   button.setAttribute("aria-pressed", String(isEnabled));
-  button.setAttribute("aria-label", isEnabled ? "Shuffle on" : "Shuffle off");
-  button.setAttribute("title", isEnabled ? "Shuffle on" : "Shuffle off");
+  const label =
+    state === "smart"
+      ? "Smart shuffle"
+      : state === "shuffle"
+        ? "Shuffle"
+        : "Don't shuffle";
+  button.setAttribute("aria-label", label);
+  button.setAttribute("title", label);
   if (changed) {
     button.classList.remove("shuffle-animated");
     void button.offsetWidth;
@@ -420,9 +453,9 @@ function updatePlaybackIcon(isPlaying) {
   const button = document.getElementById("spotify-toggle");
   const playIcon = button.querySelector(".play-icon");
   const pauseIcon = button.querySelector(".pause-icon");
-  playIcon.hidden = playing;
+  playIcon.toggleAttribute("hidden", playing);
   playIcon.classList.toggle("icon-hidden", playing);
-  pauseIcon.hidden = !playing;
+  pauseIcon.toggleAttribute("hidden", !playing);
   pauseIcon.classList.toggle("icon-hidden", !playing);
   button.setAttribute("aria-label", playing ? "Pause" : "Play");
   button.setAttribute("title", playing ? "Pause" : "Play");
@@ -542,7 +575,7 @@ window.linkDeckProcessesChanged = function (serializedResponse) {
     if (process.canEnd !== true) {
       endButton.title = `Protected: ${process.reason || "not a user application"}`;
     } else if (endButton.disabled) {
-      endButton.title = "Install the LinkDeck desktop companion to end tasks.";
+      endButton.title = "Install the ScreenDock desktop companion to end tasks.";
     }
     endButton.addEventListener("click", () => {
       endTaskRequestId += 1;
@@ -602,13 +635,18 @@ window.linkDeckSpotifyChanged = function (serializedResponse) {
     return;
   }
 
+  const previousShuffleMode = spotifyCapabilities.shuffleMode;
   spotifyCapabilities = response;
   const title = response.title || "Spotify is ready";
   const artist = response.artist || "Ready to play on your PC";
   document.getElementById("spotify-track-title").textContent = title;
   document.getElementById("spotify-track-artist").textContent = artist;
   updatePlaybackIcon(response.isPlaying);
-  updateShuffleControl(response.shuffleEnabled);
+  updateShuffleControl(
+    previousShuffleMode === "smart" && response.shuffleEnabled === true
+      ? "smart"
+      : response.shuffleEnabled,
+  );
   updateRepeatControl(response.repeatMode);
   const canPlayPause = response.canPlayPause === true;
   spotifyMessage.textContent = canPlayPause
@@ -633,7 +671,7 @@ window.linkDeckSpotifyActionResult = function (serializedResponse) {
       if (spotifyPendingActionState.action === "toggle") {
         updatePlaybackIcon(spotifyPendingActionState.isPlaying);
       } else if (spotifyPendingActionState.action === "shuffle") {
-        updateShuffleControl(spotifyPendingActionState.shuffleEnabled);
+        updateShuffleControl(spotifyPendingActionState.shuffleMode);
       } else if (spotifyPendingActionState.action === "repeat") {
         updateRepeatControl(spotifyPendingActionState.repeatMode);
       }
@@ -644,7 +682,9 @@ window.linkDeckSpotifyActionResult = function (serializedResponse) {
     return;
   }
 
-  if (typeof response.shuffleEnabled === "boolean") {
+  if (typeof response.shuffleMode === "string") {
+    updateShuffleControl(response.shuffleMode);
+  } else if (typeof response.shuffleEnabled === "boolean") {
     updateShuffleControl(response.shuffleEnabled);
   }
   if (typeof response.repeatMode === "string") {
@@ -659,7 +699,12 @@ window.linkDeckSpotifyActionResult = function (serializedResponse) {
     toggle: spotifyCapabilities.isPlaying ? "Playing on your PC." : "Paused on your PC.",
     next: "Skipped to the next track.",
     previous: "Returned to the previous track.",
-    shuffle: response.shuffleEnabled ? "Shuffle is on." : "Shuffle is off.",
+    shuffle: response.shuffleMode === "Smart"
+      ? "Smart shuffle is on."
+      : response.shuffleEnabled
+        ? "Shuffle is on."
+        : "Shuffle is off.",
+    "smart-shuffle": "Smart shuffle is on.",
     repeat: response.repeatMode === "Track"
       ? "Repeat one is on."
       : response.repeatMode === "List"
@@ -798,6 +843,15 @@ window.linkDeckSpotifyOpenResult = function (serializedResponse) {
   spotifyLibraryMessage.textContent = message;
   spotifyPlaylistDetailMessage.textContent = message;
   spotifyPendingOpenDescription = "";
+  if (
+    response.authRequired === true &&
+    window.LinkDeckNative &&
+    typeof window.LinkDeckNative.connectSpotify === "function"
+  ) {
+    spotifyLibraryMessage.textContent =
+      "Spotify needs playback permission. Opening sign-in…";
+    window.LinkDeckNative.connectSpotify();
+  }
   if (response.success && window.location.hash === "#spotify") {
     window.setTimeout(() => refreshSpotifySession(false), 200);
   }
@@ -807,7 +861,7 @@ document.getElementById("refresh-processes").addEventListener("click", refreshPr
 processFilter.addEventListener("input", filterProcesses);
 document.getElementById("refresh-spotify").addEventListener("click", refreshSpotifySession);
 document.getElementById("refresh-playlists").addEventListener("click", () => {
-  refreshSpotifyPlaylists(0);
+  refreshSpotifyPlaylists(0, true);
 });
 document.getElementById("spotify-playlists-back").addEventListener("click", () => {
   spotifyPlaylistDetail.hidden = true;
@@ -849,7 +903,7 @@ spotifyActionButtons.forEach((button) => {
       return;
     }
     if (!window.LinkDeckNative || typeof window.LinkDeckNative.controlSpotify !== "function") {
-      spotifyMessage.textContent = "Connect the LinkDeck desktop companion to control Spotify.";
+      spotifyMessage.textContent = "Connect the ScreenDock desktop companion to control Spotify.";
       return;
     }
 
@@ -857,13 +911,22 @@ spotifyActionButtons.forEach((button) => {
     spotifyPendingActionState = {
       action,
       isPlaying: spotifyCapabilities.isPlaying === true,
-      shuffleEnabled: spotifyCapabilities.shuffleEnabled === true,
+      shuffleMode: spotifyCapabilities.shuffleMode || "none",
       repeatMode: spotifyCapabilities.repeatMode || "None",
     };
     if (action === "toggle") {
       updatePlaybackIcon(!spotifyPendingActionState.isPlaying);
     } else if (action === "shuffle") {
-      updateShuffleControl(!spotifyPendingActionState.shuffleEnabled);
+      const currentMode = spotifyPendingActionState.shuffleMode;
+      const nextMode =
+        currentMode === "none"
+          ? "shuffle"
+          : currentMode === "shuffle"
+            ? "smart"
+            : "none";
+      updateShuffleControl(nextMode);
+      spotifyPendingActionState.controlAction =
+        nextMode === "smart" ? "smart-shuffle" : "shuffle";
     } else if (action === "repeat") {
       const currentMode = String(spotifyPendingActionState.repeatMode).toLowerCase();
       const nextMode = currentMode === "none"
@@ -875,7 +938,9 @@ spotifyActionButtons.forEach((button) => {
     }
     spotifyMessage.textContent = "Sending command over USB…";
     spotifyActionPending = true;
-    window.LinkDeckNative.controlSpotify(action);
+    window.LinkDeckNative.controlSpotify(
+      spotifyPendingActionState.controlAction || action,
+    );
   });
 });
 window.addEventListener("hashchange", updateNavigationAndPanels);

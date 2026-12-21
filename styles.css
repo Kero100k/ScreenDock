@@ -5,14 +5,14 @@
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  --page: #101311;
-  --surface: #171b18;
-  --surface-raised: #1d221e;
-  --border: #282e29;
+  --page: #071010;
+  --surface: #0d1717;
+  --surface-raised: #132020;
+  --border: #203030;
   --text: #f0f3ef;
-  --muted: #929b93;
-  --accent: #c8f36a;
-  --accent-dim: #859e4a;
+  --muted: #849797;
+  --accent: #00c0c0;
+  --accent-dim: #008080;
 }
 
 * {
@@ -29,7 +29,7 @@ body {
   min-height: 100vh;
   margin: 0;
   background:
-    radial-gradient(ellipse at 68% 0%, rgb(200 243 106 / 5%), transparent 32rem),
+    radial-gradient(ellipse at 68% 0%, rgb(0 192 192 / 6%), transparent 32rem),
     var(--page);
   color: var(--text);
 }
@@ -64,7 +64,7 @@ a {
 .mobile-brand {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   color: var(--text);
   font-size: 19px;
   font-weight: 750;
@@ -82,15 +82,14 @@ a {
   place-items: center;
   border-radius: 10px;
   background: var(--accent);
-  color: #182010;
+  color: #002626;
 }
 
-.brand-mark svg {
-  width: 20px;
-  stroke: currentColor;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  stroke-width: 1.8;
+.brand-mark img {
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  object-fit: cover;
 }
 
 .nav-label,
@@ -168,7 +167,7 @@ a {
   gap: 9px;
   border-top: 1px solid var(--border);
   color: var(--muted);
-  font-size: 11px;
+  font-size: 12px;
   margin-top: auto;
   padding: 18px 9px 0;
 }
@@ -183,8 +182,8 @@ a {
 }
 
 .status-dot.connected {
-  background: #79d49b;
-  box-shadow: 0 0 10px rgb(121 212 155 / 28%);
+  background: #00c0c0;
+  box-shadow: 0 0 10px rgb(0 192 192 / 28%);
 }
 
 .main-content {
@@ -253,7 +252,7 @@ h1 {
   border: 1px solid #333a31;
   border-radius: 5px;
   color: #abb4a8;
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 700;
   letter-spacing: 1px;
   margin-bottom: 3px;
@@ -287,7 +286,7 @@ h1 {
 
 .device {
   position: relative;
-  border: 1px solid #60734a;
+  border: 1px solid #006060;
   background: #151a15;
   box-shadow: 0 8px 24px rgb(0 0 0 / 20%);
 }
@@ -315,7 +314,7 @@ h1 {
   left: -9px;
   height: 4px;
   border-radius: 1px 1px 5px 5px;
-  background: #718655;
+  background: #008080;
 }
 
 .phone-device {
@@ -336,7 +335,7 @@ h1 {
 
 .connection-line {
   width: 21px;
-  border-top: 1px dashed #9ab764;
+  border-top: 1px dashed #00a0a0;
 }
 
 .connect-copy {
@@ -405,8 +404,8 @@ h1 {
 }
 
 .status-ring.connected {
-  border-color: #79d49b;
-  background: #79d49b;
+  border-color: #00c0c0;
+  background: #00c0c0;
 }
 
 .process-panel {
@@ -445,10 +444,10 @@ h1 {
   height: 43px;
   flex: 0 0 auto;
   place-items: center;
-  border: 1px solid #2e583b;
+  border: 1px solid #006060;
   border-radius: 50%;
   background: #1c3023;
-  color: #80e39c;
+  color: #20d0d0;
   font-size: 24px;
 }
 
@@ -479,7 +478,7 @@ h1 {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 7px;
+  gap: 10px;
   margin-top: 14px;
 }
 
@@ -490,11 +489,11 @@ h1 {
   height: 42px;
   flex: 0 0 auto;
   place-items: center;
-  min-height: 38px;
-  border: 1px solid #344537;
+  min-height: 42px;
+  border: 0;
   border-radius: 50%;
-  background: #1b251e;
-  color: #d3e2d4;
+  background: transparent;
+  color: #aababa;
   padding: 0;
   cursor: pointer;
   transition:
@@ -506,6 +505,11 @@ h1 {
 
 .spotify-control-button:active:not(:disabled) {
   transform: scale(0.9);
+}
+
+.spotify-control-button:not(.primary):hover:not(:disabled) {
+  background: rgb(0 192 192 / 10%);
+  color: #e8ffff;
 }
 
 .spotify-control-button.control-tap {
@@ -528,41 +532,72 @@ h1 {
   display: none !important;
 }
 
+.spotify-control-button svg[hidden] {
+  display: none !important;
+}
+
 .spotify-control-button svg {
-  width: 20px;
-  height: 20px;
+  width: 24px;
+  height: 24px;
   fill: none;
   stroke: currentColor;
   stroke-linecap: round;
   stroke-linejoin: round;
-  stroke-width: 1.8;
+  stroke-width: 2;
+}
+
+.repeat-one-number {
+  fill: currentColor;
+  stroke: none;
+  font-family: Arial, sans-serif;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.repeat-one-plate {
+  fill: #0d1717;
+  stroke: none;
 }
 
 .spotify-control-button.active {
-  color: #78db95;
+  color: #00c0c0;
+}
+
+.spotify-control-button.active:not(.primary)::after {
+  position: absolute;
+  bottom: -2px;
+  left: 50%;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: currentColor;
+  content: "";
+  transform: translateX(-50%);
 }
 
 .spotify-control-button.primary {
-  width: 50px;
-  height: 50px;
-  border-color: #9dc85e;
+  width: 52px;
+  height: 52px;
+  border-color: #00c0c0;
   background: var(--accent);
-  color: #1c2714;
+  color: #002626;
 }
 
 .spotify-control-button.primary svg {
-  width: 23px;
-  height: 23px;
+  width: 26px;
+  height: 26px;
   fill: currentColor;
   stroke: none;
 }
 
-.shuffle-on-icon {
+.shuffle-on-icon,
+.smart-shuffle-icon {
   transform-origin: center;
 }
 
 .shuffle-animated .shuffle-on-icon,
-.shuffle-animated .shuffle-off-icon {
+.shuffle-animated .shuffle-off-icon,
+.shuffle-animated .smart-shuffle-icon {
   animation: shuffle-pop 420ms ease-out;
 }
 
@@ -588,7 +623,8 @@ h1 {
   }
 
   .shuffle-animated .shuffle-on-icon,
-  .shuffle-animated .shuffle-off-icon {
+  .shuffle-animated .shuffle-off-icon,
+  .shuffle-animated .smart-shuffle-icon {
     animation: none;
   }
 }
@@ -698,10 +734,10 @@ h1 {
 .spotify-connect-button,
 .spotify-load-more {
   min-height: 34px;
-  border: 1px solid #355c3d;
+  border: 1px solid #006060;
   border-radius: 18px;
   background: #1c3023;
-  color: #a4e7b5;
+  color: #20d0d0;
   font: inherit;
   font-size: 10px;
   font-weight: 650;
@@ -770,7 +806,7 @@ h1 {
 
 .spotify-playlist-select:focus-visible,
 .spotify-playlist-play-button:focus-visible {
-  outline: 2px solid #c8f36a;
+  outline: 2px solid #00c0c0;
   outline-offset: 2px;
 }
 
@@ -781,7 +817,7 @@ h1 {
   place-items: center;
   border-radius: 9px;
   background: linear-gradient(145deg, #294c31, #1d3022);
-  color: #8cdda0;
+  color: #20d0d0;
   font-size: 19px;
 }
 
@@ -841,8 +877,8 @@ h1 {
   place-items: center;
   border: 0;
   border-radius: 50%;
-  background: #c8f36a;
-  color: #1c2714;
+  background: #00c0c0;
+  color: #002626;
   padding: 0;
   cursor: pointer;
   transition: transform 140ms ease, background 140ms ease;
@@ -850,7 +886,7 @@ h1 {
 
 .spotify-playlist-play-button:hover {
   transform: scale(1.07);
-  background: #d7ff82;
+  background: #40e0d0;
 }
 
 .spotify-playlist-play-button:active {
@@ -905,7 +941,7 @@ h1 {
 .spotify-song-play-icon {
   width: 16px;
   height: 16px;
-  fill: #8cdda0;
+  fill: #20d0d0;
   stroke: none;
 }
 
@@ -1276,7 +1312,7 @@ h1 {
 
 .spotify-icon {
   background: #1e2b20;
-  color: #77d594;
+  color: #20d0d0;
 }
 
 .discord-icon {
@@ -1493,10 +1529,6 @@ h1 {
     width: 27px;
     height: 27px;
     border-radius: 8px;
-  }
-
-  .mobile-brand .brand-mark svg {
-    width: 18px;
   }
 
   .connection-pill {

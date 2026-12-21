@@ -25,6 +25,7 @@ tasks.register('syncWebAssets', Copy) {
     from(rootProject.file('index.html'))
     from(rootProject.file('styles.css'))
     from(rootProject.file('app.js'))
+    from(rootProject.file('screendock-logo.png'))
     into(layout.projectDirectory.dir('src/main/assets'))
 }
 
