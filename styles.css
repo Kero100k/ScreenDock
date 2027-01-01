@@ -595,6 +595,11 @@ h1 {
   transform-origin: center;
 }
 
+.smart-shuffle-icon path:last-child {
+  fill: currentColor;
+  stroke: none;
+}
+
 .shuffle-animated .shuffle-on-icon,
 .shuffle-animated .shuffle-off-icon,
 .shuffle-animated .smart-shuffle-icon {

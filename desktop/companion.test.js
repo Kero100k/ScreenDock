@@ -145,6 +145,15 @@ test("plays a selected Spotify playlist as a context and a track by URI", () => 
   assert.equal(buildSpotifyContentPlaybackRequest("spotify:album:0123456789abcdefghijkL"), null);
 });
 
+test("starts a playlist track at its URI and keeps the playlist context", () => {
+  const playlistUri = "spotify:playlist:0123456789abcdefghijkL";
+  const trackUri = "spotify:track:0123456789abcdefghijkL";
+  assert.deepEqual(buildSpotifyContentPlaybackRequest(trackUri, playlistUri), {
+    context_uri: playlistUri,
+    offset: { uri: trackUri },
+  });
+});
+
 test("targets an available Spotify computer device, not a phone", () => {
   const devices = [
     { id: "phone", name: "Phone", type: "Smartphone", is_active: true },

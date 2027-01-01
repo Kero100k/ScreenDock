@@ -483,7 +483,7 @@ public final class MainActivity extends Activity {
         }
 
         @JavascriptInterface
-        public void openSpotifyUri(String spotifyUri) {
+        public void openSpotifyUri(String spotifyUri, String contextUri) {
             if (destroyed) {
                 return;
             }
@@ -501,6 +501,9 @@ public final class MainActivity extends Activity {
                 String result;
                 try {
                     requestBody.put("uri", spotifyUri);
+                    if (contextUri != null) {
+                        requestBody.put("contextUri", contextUri);
+                    }
                     result = postJson("/api/spotify/open", requestBody);
                 } catch (IOException | JSONException exception) {
                     Log.w(TAG, "Could not open Spotify content on the PC.", exception);

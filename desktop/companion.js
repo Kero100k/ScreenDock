@@ -110,8 +110,14 @@ function isValidSpotifyContentUri(uri) {
   return isValidSpotifyPlaylistUri(uri) || isValidSpotifyTrackUri(uri);
 }
 
-function buildSpotifyContentPlaybackRequest(uri) {
+function buildSpotifyContentPlaybackRequest(uri, contextUri) {
   if (isValidSpotifyTrackUri(uri)) {
+    if (isValidSpotifyPlaylistUri(contextUri)) {
+      return {
+        context_uri: contextUri,
+        offset: { uri },
+      };
+    }
     return { uris: [uri] };
   }
   if (isValidSpotifyPlaylistUri(uri)) {
@@ -839,13 +845,18 @@ function openSpotifyContent(request, response) {
       return;
     }
     const uri = body?.uri;
+    const contextUri = body?.contextUri;
     if (!isValidSpotifyContentUri(uri)) {
       jsonResponse(response, 400, { success: false, error: "Choose a Spotify playlist or song." });
       return;
     }
 
+    if (contextUri !== undefined && contextUri !== null && !isValidSpotifyPlaylistUri(contextUri)) {
+      jsonResponse(response, 400, { success: false, error: "Choose a valid Spotify playlist." });
+      return;
+    }
     const kind = isValidSpotifyTrackUri(uri) ? "track" : "playlist";
-    const playbackRequest = buildSpotifyContentPlaybackRequest(uri);
+    const playbackRequest = buildSpotifyContentPlaybackRequest(uri, contextUri);
     if (!playbackRequest) {
       jsonResponse(response, 400, { success: false, error: "Choose a Spotify playlist or song." });
       return;

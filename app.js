@@ -214,7 +214,6 @@ function renderSpotifyPlaylist(playlist) {
   selectButton.append(art, copy, createPlaylistIcon("m9 18 6-6-6-6"));
   selectButton.addEventListener("click", () => {
     openSpotifyPlaylist(playlist);
-    startSpotifyPlaylist(playlist);
   });
 
   playButton.className = "spotify-playlist-play-button";
@@ -252,7 +251,7 @@ function startSpotifyPlaylist(playlist) {
   spotifyPlaylistActionPending = true;
   spotifyPendingOpenDescription = `Starting ${playlist.name} on your PC…`;
   spotifyLibraryMessage.textContent = spotifyPendingOpenDescription;
-  window.LinkDeckNative.openSpotifyUri(playlist.uri);
+  window.LinkDeckNative.openSpotifyUri(playlist.uri, null);
 }
 
 function openSpotifyPlaylist(playlist) {
@@ -334,7 +333,15 @@ function renderSpotifyTrack(track) {
     spotifyPlaylistActionPending = true;
     spotifyPendingOpenDescription = `Playing ${track.name || "song"} on your PC…`;
     spotifyPlaylistDetailMessage.textContent = spotifyPendingOpenDescription;
-    window.LinkDeckNative.openSpotifyUri(track.uri);
+    const contextUri =
+      spotifyCurrentPlaylist && !spotifyCurrentPlaylist.isLikedSongs
+        ? spotifyCurrentPlaylist.uri
+        : null;
+    if (contextUri) {
+      window.LinkDeckNative.openSpotifyUri(track.uri, contextUri);
+    } else {
+      window.LinkDeckNative.openSpotifyUri(track.uri, null);
+    }
   });
   return row;
 }
