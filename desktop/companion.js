@@ -33,6 +33,7 @@ const spotifyActions = new Set([
   "previous",
   "repeat",
   "shuffle",
+  "smart-shuffle",
   "toggle",
 ]);
 const spotifyRedirectUri = `http://${host}:${port}/spotify/callback`;
@@ -109,8 +110,14 @@ function isValidSpotifyContentUri(uri) {
   return isValidSpotifyPlaylistUri(uri) || isValidSpotifyTrackUri(uri);
 }
 
-function buildSpotifyContentPlaybackRequest(uri) {
+function buildSpotifyContentPlaybackRequest(uri, contextUri) {
   if (isValidSpotifyTrackUri(uri)) {
+    if (isValidSpotifyPlaylistUri(contextUri)) {
+      return {
+        context_uri: contextUri,
+        offset: { uri },
+      };
+    }
     return { uris: [uri] };
   }
   if (isValidSpotifyPlaylistUri(uri)) {
@@ -522,13 +529,32 @@ async function spotifyApiRequest(method, resource, body) {
     ...(body ? { body: JSON.stringify(body) } : {}),
   });
 
+  const sendWithRetry = async (token) => {
+    let lastError;
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      try {
+        const response = await send(token);
+        if (![502, 503, 504].includes(response.status) || attempt === 2) {
+          return response;
+        }
+      } catch (error) {
+        lastError = error;
+        if (attempt === 2) {
+          throw error;
+        }
+      }
+      await new Promise((resolve) => setTimeout(resolve, 250 * (attempt + 1)));
+    }
+    throw lastError;
+  };
+
   let token = await getSpotifyAccessToken();
-  let response = await send(token);
+  let response = await sendWithRetry(token);
   if (response.status === 401) {
     spotifyAccessToken = null;
     spotifyAccessTokenExpiresAt = 0;
     token = await getSpotifyAccessToken();
-    response = await send(token);
+    response = await sendWithRetry(token);
   }
   if (response.status === 204) {
     return null;
@@ -622,6 +648,10 @@ async function listSpotifyPlaylists(request, response) {
     return;
   }
 
+  if (requestUrl.searchParams.get("refresh") === "true") {
+    spotifyPlaylistCache.pages.clear();
+    spotifyPlaylistCache.expiresAt = 0;
+  }
   if (Date.now() > spotifyPlaylistCache.expiresAt) {
     spotifyPlaylistCache.pages.clear();
   }
@@ -815,13 +845,18 @@ function openSpotifyContent(request, response) {
       return;
     }
     const uri = body?.uri;
+    const contextUri = body?.contextUri;
     if (!isValidSpotifyContentUri(uri)) {
       jsonResponse(response, 400, { success: false, error: "Choose a Spotify playlist or song." });
       return;
     }
 
+    if (contextUri !== undefined && contextUri !== null && !isValidSpotifyPlaylistUri(contextUri)) {
+      jsonResponse(response, 400, { success: false, error: "Choose a valid Spotify playlist." });
+      return;
+    }
     const kind = isValidSpotifyTrackUri(uri) ? "track" : "playlist";
-    const playbackRequest = buildSpotifyContentPlaybackRequest(uri);
+    const playbackRequest = buildSpotifyContentPlaybackRequest(uri, contextUri);
     if (!playbackRequest) {
       jsonResponse(response, 400, { success: false, error: "Choose a Spotify playlist or song." });
       return;
@@ -838,6 +873,13 @@ function openSpotifyContent(request, response) {
       .then(() => jsonResponse(response, 200, { success: true, kind }))
       .catch((error) => {
         console.error(`Could not start Spotify ${kind}: ${error.message}`);
+        const permissionMissing =
+          typeof error.message === "string" &&
+          error.message.toLocaleLowerCase().includes("permissions missing");
+        if (permissionMissing) {
+          clearSpotifyAuthorization();
+          error.code = "spotify_auth_required";
+        }
         const status =
           error.code === "spotify_auth_required"
             ? 401
@@ -846,6 +888,7 @@ function openSpotifyContent(request, response) {
               : 503;
         jsonResponse(response, status, {
           success: false,
+          authRequired: error.code === "spotify_auth_required",
           error: getSpotifyPlaybackError(error),
         });
       });
@@ -958,7 +1001,8 @@ function controlSpotify(request, response) {
       "  'toggle' { if ($playing) { $operation = $session.TryPauseAsync() } else { $operation = $session.TryPlayAsync() } }",
       "  'next' { $operation = $session.TrySkipNextAsync() }",
       "  'previous' { $operation = $session.TrySkipPreviousAsync() }",
-      "  'shuffle' { $shuffle = -not [bool]$playbackInfo.IsShuffleActive; $operation = $session.TryChangeShuffleActiveAsync($shuffle); $actionResult.shuffleEnabled = $shuffle }",
+      "  'shuffle' { $shuffle = -not [bool]$playbackInfo.IsShuffleActive; $operation = $session.TryChangeShuffleActiveAsync($shuffle); $actionResult.shuffleEnabled = $shuffle; $actionResult.shuffleMode = if ($shuffle) { 'Shuffle' } else { 'None' } }",
+      "  'smart-shuffle' { $operation = $session.TryChangeShuffleActiveAsync($true); $actionResult.shuffleEnabled = $true; $actionResult.shuffleMode = 'Smart' }",
       "  'repeat' { $repeatMode = $playbackInfo.AutoRepeatMode.ToString(); if ($repeatMode -eq 'None') { $nextRepeatMode = 'List' } elseif ($repeatMode -eq 'List') { $nextRepeatMode = 'Track' } else { $nextRepeatMode = 'None' }; $repeatValue = [Enum]::Parse($playbackInfo.AutoRepeatMode.GetType(), $nextRepeatMode); $operation = $session.TryChangeAutoRepeatModeAsync($repeatValue); $actionResult.repeatMode = $nextRepeatMode }",
       "}",
       "$operationTask = $asTaskMethod.MakeGenericMethod([bool]).Invoke($null, @($operation))",

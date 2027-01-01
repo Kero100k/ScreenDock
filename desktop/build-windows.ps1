@@ -29,6 +29,7 @@ foreach ($requiredFile in @(
     (Join-Path $PSScriptRoot "companion.js"),
     (Join-Path $PSScriptRoot "spotify-client-id.txt"),
     (Join-Path $PSScriptRoot "TrayApp.cs"),
+    (Join-Path $PSScriptRoot "screendock-logo.ico"),
     $compilerPath
 )) {
     if (-not (Test-Path -LiteralPath $requiredFile)) {
@@ -46,7 +47,8 @@ Copy-Item -LiteralPath (Join-Path $PSScriptRoot "spotify-client-id.txt") -Destin
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot "PC-README.txt") -Destination $outputDirectory -Force
 
 $executablePath = Join-Path $outputDirectory "LinkDeck.exe"
-& $compilerPath /nologo /target:winexe /out:$executablePath /reference:System.Core.dll /reference:System.Drawing.dll /reference:System.Windows.Forms.dll (Join-Path $PSScriptRoot "TrayApp.cs")
+$iconPath = Join-Path $PSScriptRoot "screendock-logo.ico"
+& $compilerPath /nologo /target:winexe /out:$executablePath "/win32icon:$iconPath" /reference:System.Core.dll /reference:System.Drawing.dll /reference:System.Windows.Forms.dll (Join-Path $PSScriptRoot "TrayApp.cs")
 if ($LASTEXITCODE -ne 0) {
     throw "The LinkDeck tray application could not be compiled."
 }

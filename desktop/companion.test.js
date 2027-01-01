@@ -84,6 +84,7 @@ test("allows only the supported Spotify playback actions", () => {
     "next",
     "previous",
     "shuffle",
+    "smart-shuffle",
     "repeat",
   ]) {
     assert.equal(isSpotifyAction(action), true);
@@ -142,6 +143,15 @@ test("plays a selected Spotify playlist as a context and a track by URI", () => 
     uris: [trackUri],
   });
   assert.equal(buildSpotifyContentPlaybackRequest("spotify:album:0123456789abcdefghijkL"), null);
+});
+
+test("starts a playlist track at its URI and keeps the playlist context", () => {
+  const playlistUri = "spotify:playlist:0123456789abcdefghijkL";
+  const trackUri = "spotify:track:0123456789abcdefghijkL";
+  assert.deepEqual(buildSpotifyContentPlaybackRequest(trackUri, playlistUri), {
+    context_uri: playlistUri,
+    offset: { uri: trackUri },
+  });
 });
 
 test("targets an available Spotify computer device, not a phone", () => {

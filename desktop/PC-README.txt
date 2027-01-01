@@ -1,10 +1,10 @@
-LinkDeck for Windows
+ScreenDock for Windows
 
-1. Extract the complete LinkDeck PC package to a folder.
+1. Extract the complete ScreenDock PC package to a folder.
 2. Connect one Android device by USB and approve its USB debugging prompt.
 3. Run LinkDeck.exe.
 
-LinkDeck runs quietly in the Windows notification area. Right-click its tray
+ScreenDock runs quietly in the Windows notification area. Right-click its tray
 icon to check USB status, restart the companion, open the log, or exit.
 Windows may place the tray icon in the hidden-icons menu.
 The tray monitors the USB connection and restores ADB reverse forwarding after

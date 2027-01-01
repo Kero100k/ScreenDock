@@ -7,7 +7,16 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Forms;
-using System.Runtime.InteropServices;
+using System.Reflection;
+
+[assembly: AssemblyTitle("ScreenDock Desktop")]
+[assembly: AssemblyDescription("ScreenDock PC companion and tray application")]
+[assembly: AssemblyCompany("Kero100k")]
+[assembly: AssemblyProduct("ScreenDock")]
+[assembly: AssemblyCopyright("Copyright Kero100k")]
+[assembly: AssemblyVersion("0.10.0.0")]
+[assembly: AssemblyFileVersion("0.10.0.0")]
+[assembly: AssemblyInformationalVersion("0.10.0")]
 
 internal sealed class TrayApplicationContext : ApplicationContext
 {
@@ -36,10 +45,10 @@ internal sealed class TrayApplicationContext : ApplicationContext
         shutdownToken = CreateShutdownToken();
 
         var menu = new ContextMenuStrip();
-        statusItem = new ToolStripMenuItem("Starting LinkDeck…") { Enabled = false };
+        statusItem = new ToolStripMenuItem("Starting ScreenDock…") { Enabled = false };
         restartItem = new ToolStripMenuItem("Restart companion");
         var logItem = new ToolStripMenuItem("Open log");
-        exitItem = new ToolStripMenuItem("Exit LinkDeck");
+        exitItem = new ToolStripMenuItem("Exit ScreenDock");
         restartItem.Click += RestartClicked;
         logItem.Click += OpenLogClicked;
         exitItem.Click += ExitClicked;
@@ -54,7 +63,7 @@ internal sealed class TrayApplicationContext : ApplicationContext
         {
             ContextMenuStrip = menu,
             Icon = CreateTrayIcon(),
-            Text = "LinkDeck: starting",
+            Text = "ScreenDock: starting",
             Visible = true,
         };
         trayIcon.DoubleClick += TrayIconDoubleClick;
@@ -78,37 +87,14 @@ internal sealed class TrayApplicationContext : ApplicationContext
 
     private static Icon CreateTrayIcon()
     {
-        using (var bitmap = new Bitmap(32, 32))
-        using (var graphics = Graphics.FromImage(bitmap))
-        using (var background = new SolidBrush(Color.FromArgb(22, 32, 25)))
-        using (var foreground = new SolidBrush(Color.FromArgb(177, 235, 113)))
-        using (var font = new Font("Segoe UI", 19, FontStyle.Bold, GraphicsUnit.Pixel))
-        {
-            graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
-            graphics.Clear(Color.Transparent);
-            graphics.FillEllipse(background, 1, 1, 30, 30);
-            graphics.DrawString("L", font, foreground, 6, 3);
-
-            var handle = bitmap.GetHicon();
-            try
-            {
-                return (Icon)Icon.FromHandle(handle).Clone();
-            }
-            finally
-            {
-                DestroyIcon(handle);
-            }
-        }
+        return Icon.ExtractAssociatedIcon(Application.ExecutablePath);
     }
-
-    [DllImport("user32.dll", SetLastError = true)]
-    private static extern bool DestroyIcon(IntPtr handle);
 
     private void StartCompanion()
     {
         if (IsCompanionRunning())
         {
-            SetStatus("LinkDeck is already running");
+            SetStatus("ScreenDock is already running");
             return;
         }
 
@@ -117,9 +103,9 @@ internal sealed class TrayApplicationContext : ApplicationContext
         var adbPath = Path.Combine(baseDirectory, "adb.exe");
         if (!File.Exists(nodePath) || !File.Exists(companionPath) || !File.Exists(adbPath))
         {
-            SetStatus("Missing LinkDeck runtime files");
+            SetStatus("Missing ScreenDock runtime files");
             ShowNotice(
-                "LinkDeck files are missing. Extract the complete LinkDeck PC package before launching it."
+                "ScreenDock files are missing. Extract the complete ScreenDock PC package before launching it."
             );
             return;
         }
@@ -146,7 +132,7 @@ internal sealed class TrayApplicationContext : ApplicationContext
             process.ErrorDataReceived += CompanionOutputReceived;
             if (!process.Start())
             {
-                throw new InvalidOperationException("Windows could not start the LinkDeck companion.");
+                throw new InvalidOperationException("Windows could not start the ScreenDock companion.");
             }
             process.BeginOutputReadLine();
             process.BeginErrorReadLine();
@@ -157,7 +143,7 @@ internal sealed class TrayApplicationContext : ApplicationContext
         {
             AppendLog("Could not start the companion: " + error.Message);
             SetStatus("Could not start companion");
-            ShowNotice("LinkDeck could not start. Open the log from the tray menu for details.");
+            ShowNotice("ScreenDock could not start. Open the log from the tray menu for details.");
         }
     }
 
@@ -190,11 +176,11 @@ internal sealed class TrayApplicationContext : ApplicationContext
         }
         catch (IOException error)
         {
-            Trace.WriteLine("Could not write the LinkDeck log: " + error.Message);
+            Trace.WriteLine("Could not write the ScreenDock log: " + error.Message);
         }
         catch (UnauthorizedAccessException error)
         {
-            Trace.WriteLine("Could not write the LinkDeck log: " + error.Message);
+            Trace.WriteLine("Could not write the ScreenDock log: " + error.Message);
         }
     }
 
@@ -255,7 +241,7 @@ internal sealed class TrayApplicationContext : ApplicationContext
 
     private void ShowNotice(string message)
     {
-        trayIcon.BalloonTipTitle = "LinkDeck";
+        trayIcon.BalloonTipTitle = "ScreenDock";
         trayIcon.BalloonTipText = message;
         trayIcon.BalloonTipIcon = ToolTipIcon.Warning;
         trayIcon.ShowBalloonTip(5000);
@@ -263,7 +249,7 @@ internal sealed class TrayApplicationContext : ApplicationContext
 
     private void TrayIconDoubleClick(object sender, EventArgs args)
     {
-        MessageBox.Show(statusItem.Text, "LinkDeck", MessageBoxButtons.OK, MessageBoxIcon.Information);
+        MessageBox.Show(statusItem.Text, "ScreenDock", MessageBoxButtons.OK, MessageBoxIcon.Information);
     }
 
     private async void RestartClicked(object sender, EventArgs args)
@@ -279,7 +265,7 @@ internal sealed class TrayApplicationContext : ApplicationContext
         {
             AppendLog("Could not restart the companion: " + error.Message);
             SetStatus("Could not restart companion");
-            ShowNotice("LinkDeck could not restart. Open the log from the tray menu for details.");
+            ShowNotice("ScreenDock could not restart. Open the log from the tray menu for details.");
         }
         finally
         {
@@ -294,14 +280,14 @@ internal sealed class TrayApplicationContext : ApplicationContext
             Directory.CreateDirectory(Path.GetDirectoryName(logPath));
             if (!File.Exists(logPath))
             {
-                File.WriteAllText(logPath, "LinkDeck log" + Environment.NewLine, Encoding.UTF8);
+                File.WriteAllText(logPath, "ScreenDock log" + Environment.NewLine, Encoding.UTF8);
             }
             Process.Start("notepad.exe", QuoteArgument(logPath));
         }
         catch (Exception error)
         {
-            AppendLog("Could not open the LinkDeck log: " + error.Message);
-            ShowNotice("Could not open the LinkDeck log.");
+            AppendLog("Could not open the ScreenDock log: " + error.Message);
+            ShowNotice("Could not open the ScreenDock log.");
         }
     }
 
@@ -310,7 +296,7 @@ internal sealed class TrayApplicationContext : ApplicationContext
         stopping = true;
         restartItem.Enabled = false;
         exitItem.Enabled = false;
-        SetStatus("Stopping LinkDeck");
+        SetStatus("Stopping ScreenDock");
         try
         {
             await StopCompanionAsync();
